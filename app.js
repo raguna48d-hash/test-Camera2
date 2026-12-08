@@ -9,10 +9,11 @@ const capturedPhoto = document.getElementById("capturedPhoto");
 const photoCanvas = document.getElementById("photoCanvas");
 
 const FRAME_WIDTH = 400;
-const HEAD_DIAMETER = 220;
+const HEAD_DIAMETER = 120;
 const HEAD_RADIUS = HEAD_DIAMETER / 2;
-const BODY_WIDTH = HEAD_DIAMETER / 2;
-const SHAPE_GAP = 28;
+const STEM_MAX_WIDTH = 140;
+const STEM_TARGET_HEIGHT = STEM_MAX_WIDTH * 2.5;
+const SHAPE_GAP = 20;
 const FRAME_MARGIN = 16;
 const maskCanvas = document.createElement("canvas");
 let cameraStream = null;
@@ -20,12 +21,11 @@ let cameraStream = null;
 function getCutoutGeometry(frameHeight) {
   const bodyHeight = Math.max(
     0,
-    Math.min(HEAD_DIAMETER * 2, frameHeight - HEAD_DIAMETER - SHAPE_GAP - FRAME_MARGIN * 2)
+    Math.min(STEM_TARGET_HEIGHT, frameHeight - HEAD_DIAMETER - SHAPE_GAP - FRAME_MARGIN * 2)
   );
   const totalHeight = HEAD_DIAMETER + SHAPE_GAP + bodyHeight;
   const top = (frameHeight - totalHeight) / 2;
   const headY = top + HEAD_RADIUS;
-  const bodyLeft = (FRAME_WIDTH - BODY_WIDTH) / 2;
   const bodyTop = headY + HEAD_RADIUS + SHAPE_GAP;
 
   return {
@@ -33,13 +33,15 @@ function getCutoutGeometry(frameHeight) {
     headX: FRAME_WIDTH / 2,
     headY: headY,
     headRadius: HEAD_RADIUS,
-    bodyLeft: bodyLeft,
     bodyTop: bodyTop,
-    bodyWidth: BODY_WIDTH,
     bodyHeight: bodyHeight,
-    cropLeft: FRAME_WIDTH / 2 - HEAD_RADIUS,
+    stemCenterX: FRAME_WIDTH / 2,
+    stemCenterY: bodyTop + bodyHeight / 2,
+    stemRadiusX: STEM_MAX_WIDTH / 2,
+    stemRadiusY: bodyHeight / 2,
+    cropLeft: FRAME_WIDTH / 2 - STEM_MAX_WIDTH / 2,
     cropTop: top,
-    cropRight: FRAME_WIDTH / 2 + HEAD_RADIUS,
+    cropRight: FRAME_WIDTH / 2 + STEM_MAX_WIDTH / 2,
     cropBottom: bodyTop + bodyHeight
   };
 }
@@ -55,7 +57,7 @@ function buildCameraOverlay() {
       '<mask id="cameraOverlayMask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="' + FRAME_WIDTH + '" height="' + frameHeight + '">' +
         '<rect width="' + FRAME_WIDTH + '" height="' + frameHeight + '" fill="white"></rect>' +
         '<circle cx="' + shape.headX + '" cy="' + shape.headY + '" r="' + shape.headRadius + '" fill="black"></circle>' +
-        '<rect x="' + shape.bodyLeft + '" y="' + shape.bodyTop + '" width="' + shape.bodyWidth + '" height="' + shape.bodyHeight + '" rx="' + (shape.bodyWidth / 2) + '" fill="black"></rect>' +
+        '<ellipse cx="' + shape.stemCenterX + '" cy="' + shape.stemCenterY + '" rx="' + shape.stemRadiusX + '" ry="' + shape.stemRadiusY + '" fill="black"></ellipse>' +
       '</mask>' +
     '</defs>' +
     '<rect width="' + FRAME_WIDTH + '" height="' + frameHeight + '" fill="#d4dbe6" fill-opacity="0.76" mask="url(#cameraOverlayMask)"></rect>';
@@ -115,21 +117,8 @@ function drawExclamationCutout(context, width, height, shape) {
   context.beginPath();
   context.arc(shape.headX, shape.headY, shape.headRadius, 0, Math.PI * 2);
   context.fill();
-  const left = shape.bodyLeft;
-  const top = shape.bodyTop;
-  const right = left + shape.bodyWidth;
-  const bottom = top + shape.bodyHeight;
-  const radius = shape.bodyWidth / 2;
   context.beginPath();
-  context.moveTo(left + radius, top);
-  context.arcTo(right, top, right, top + radius, radius);
-  context.lineTo(right, bottom - radius);
-  context.arcTo(right, bottom, right - radius, bottom, radius);
-  context.lineTo(left + radius, bottom);
-  context.arcTo(left, bottom, left, bottom - radius, radius);
-  context.lineTo(left, top + radius);
-  context.arcTo(left, top, left + radius, top, radius);
-  context.closePath();
+  context.ellipse(shape.stemCenterX, shape.stemCenterY, shape.stemRadiusX, shape.stemRadiusY, 0, 0, Math.PI * 2);
   context.fill();
   context.restore();
 }
@@ -234,7 +223,7 @@ takePhotoButton.addEventListener("click", function () {
   }
 
   captureCutoutPhoto();
-  showStatus("Photo cropped to the inverted exclamation mark opening. The outside is transparent.");
+  showStatus("Photo cropped to the smooth oval exclamation mark opening. The outside is transparent.");
 });
 
 window.addEventListener("pagehide", function () {

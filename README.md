@@ -1,4 +1,4 @@
-# Static Camera Prototype
+# Static Camera Prototype — Reference Mark
 
 A small website made with plain HTML, CSS, and JavaScript. It has a title page and a camera page, uses the browser's MediaDevices API, and does not need Node.js or a backend. A captured photo is kept in the current page only; the site does not upload or save it.
 
@@ -11,7 +11,7 @@ A small website made with plain HTML, CSS, and JavaScript. It has a title page a
 
 ## Publish with GitHub Pages
 
-While the camera is running, a translucent gray guide covers the preview except for an inverted exclamation mark shape: a circle above a vertical rounded bar. The circle's diameter is twice the bar's width. On phones, the preview is at least 58% of the small viewport height (with a 400 px minimum). Taking a photo crops it to that opening and displays a PNG with a transparent outside area.
+While the camera is running, a translucent gray guide covers the preview except for an inverted exclamation mark shape: a smaller circle above a smooth, elongated ellipse. The dimensions are unchanged: the circle is 120 units across; the ellipse is 140 units wide and about 350 units tall, with the same gap between them. On phones, the preview is at least 58% of the small viewport height (with a 400 px minimum). Taking a photo crops it to that opening and displays a PNG with a transparent outside area.
 
 1. Sign in at [GitHub](https://github.com/) and create a new **public** repository, for example camera-prototype.
 2. In the new repository, choose **Add file → Upload files**. Upload index.html, camera.html, styles.css, app.js, and this README.md directly into the repository's top level. Do not put them inside an extra folder.
