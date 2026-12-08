@@ -9,18 +9,34 @@ const capturedPhoto = document.getElementById("capturedPhoto");
 const photoCanvas = document.getElementById("photoCanvas");
 
 const FRAME_WIDTH = 400;
-const HEAD_DIAMETER = 220;
+const HEAD_DIAMETER = FRAME_WIDTH * 0.6;
 const HEAD_RADIUS = HEAD_DIAMETER / 2;
-const BODY_WIDTH = HEAD_DIAMETER / 4;
-const SHAPE_GAP = 28;
+const BODY_WIDTH = FRAME_WIDTH / 3;
+const BODY_TARGET_HEIGHT = BODY_WIDTH * 1.6;
+const SHAPE_GAP = FRAME_WIDTH / 20;
 const FRAME_MARGIN = 16;
 const maskCanvas = document.createElement("canvas");
 let cameraStream = null;
 
+function buildBodyPath(bodyTop, bodyHeight) {
+  const center = FRAME_WIDTH / 2;
+  const halfWidth = BODY_WIDTH / 2;
+  const point = function (x, y) {
+    return x.toFixed(2) + " " + y.toFixed(2);
+  };
+  const points = [
+    point(center - halfWidth, bodyTop),
+    point(center + halfWidth, bodyTop),
+    point(center + halfWidth, bodyTop + bodyHeight),
+    point(center - halfWidth, bodyTop + bodyHeight)
+  ];
+  return "M " + points.join(" L ") + " Z";
+}
+
 function getCutoutGeometry(frameHeight) {
   const bodyHeight = Math.max(
     0,
-    Math.min(HEAD_DIAMETER * 2, frameHeight - HEAD_DIAMETER - SHAPE_GAP - FRAME_MARGIN * 2)
+    Math.min(BODY_TARGET_HEIGHT, frameHeight - HEAD_DIAMETER - SHAPE_GAP - FRAME_MARGIN * 2)
   );
   const totalHeight = HEAD_DIAMETER + SHAPE_GAP + bodyHeight;
   const top = (frameHeight - totalHeight) / 2;
@@ -37,6 +53,7 @@ function getCutoutGeometry(frameHeight) {
     bodyTop: bodyTop,
     bodyWidth: BODY_WIDTH,
     bodyHeight: bodyHeight,
+    bodyPath: buildBodyPath(bodyTop, bodyHeight),
     cropLeft: FRAME_WIDTH / 2 - HEAD_RADIUS,
     cropTop: top,
     cropRight: FRAME_WIDTH / 2 + HEAD_RADIUS,
@@ -55,7 +72,7 @@ function buildCameraOverlay() {
       '<mask id="cameraOverlayMask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="' + FRAME_WIDTH + '" height="' + frameHeight + '">' +
         '<rect width="' + FRAME_WIDTH + '" height="' + frameHeight + '" fill="white"></rect>' +
         '<circle cx="' + shape.headX + '" cy="' + shape.headY + '" r="' + shape.headRadius + '" fill="black"></circle>' +
-        '<rect x="' + shape.bodyLeft + '" y="' + shape.bodyTop + '" width="' + shape.bodyWidth + '" height="' + shape.bodyHeight + '" rx="' + (shape.bodyWidth / 2) + '" fill="black"></rect>' +
+        '<path d="' + shape.bodyPath + '" fill="black"></path>' +
       '</mask>' +
     '</defs>' +
     '<rect width="' + FRAME_WIDTH + '" height="' + frameHeight + '" fill="#d4dbe6" fill-opacity="0.76" mask="url(#cameraOverlayMask)"></rect>';
@@ -115,22 +132,7 @@ function drawExclamationCutout(context, width, height, shape) {
   context.beginPath();
   context.arc(shape.headX, shape.headY, shape.headRadius, 0, Math.PI * 2);
   context.fill();
-  const left = shape.bodyLeft;
-  const top = shape.bodyTop;
-  const right = left + shape.bodyWidth;
-  const bottom = top + shape.bodyHeight;
-  const radius = shape.bodyWidth / 2;
-  context.beginPath();
-  context.moveTo(left + radius, top);
-  context.arcTo(right, top, right, top + radius, radius);
-  context.lineTo(right, bottom - radius);
-  context.arcTo(right, bottom, right - radius, bottom, radius);
-  context.lineTo(left + radius, bottom);
-  context.arcTo(left, bottom, left, bottom - radius, radius);
-  context.lineTo(left, top + radius);
-  context.arcTo(left, top, left + radius, top, radius);
-  context.closePath();
-  context.fill();
+  context.fill(new Path2D(shape.bodyPath));
   context.restore();
 }
 
@@ -234,7 +236,7 @@ takePhotoButton.addEventListener("click", function () {
   }
 
   captureCutoutPhoto();
-  showStatus("Photo cropped to the inverted exclamation mark opening. The outside is transparent.");
+  showStatus("Photo cropped to the straight exclamation mark opening. The outside is transparent.");
 });
 
 window.addEventListener("pagehide", function () {
